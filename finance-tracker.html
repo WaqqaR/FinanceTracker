@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Waqqar's Finance Tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .status-message {
+            text-align: center;
+            color: white;
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 0.9em;
+        }
+
+        .status-message.error {
+            background: rgba(239, 68, 68, 0.8);
+        }
+
+        .status-message.success {
+            background: rgba(16, 185, 129, 0.8);
+        }
+
+        .status-message.info {
+            background: rgba(59, 130, 246, 0.8);
+        }
+
+        .refresh-btn {
+            display: block;
+            margin: 0 auto 30px;
+            padding: 12px 24px;
+            background: white;
+            color: #667eea;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            transition: all 0.3s;
+        }
+
+        .refresh-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: transform 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+        }
+
+        .card h2 {
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #666;
+            margin-bottom: 15px;
+        }
+
+        .card .amount {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .card.income .amount {
+            color: #10b981;
+        }
+
+        .card.expenses .amount {
+            color: #ef4444;
+        }
+
+        .card.debts .amount {
+            color: #f59e0b;
+        }
+
+        .debt-breakdown {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px solid #f3f4f6;
+        }
+
+        .debt-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            font-size: 1em;
+            color: #333;
+        }
+
+        .debt-item span:first-child {
+            font-weight: 500;
+        }
+
+        .debt-item span:last-child {
+            font-weight: 600;
+            color: #f59e0b;
+        }
+
+        .expense-breakdown {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px solid #f3f4f6;
+        }
+
+        .expense-breakdown h3 {
+            font-size: 0.85em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #666;
+            margin-bottom: 12px;
+        }
+
+        .expense-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            font-size: 1em;
+            color: #333;
+        }
+
+        .expense-item span:first-child {
+            font-weight: 500;
+        }
+
+        .expense-item span:last-child {
+            font-weight: 600;
+            color: #ef4444;
+        }
+
+        @media (max-width: 968px) {
+            .summary-cards {
+                grid-template-columns: 1fr;
+            }
+
+            h1 {
+                font-size: 2em;
+            }
+
+            .card .amount {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💰 Waqqar's Finance Tracker</h1>
+        <div id="statusMessage" class="status-message" style="display: none;"></div>
+        <button class="refresh-btn" onclick="loadDataFromSheet()">🔄 Refresh Data</button>
+
+        <div class="summary-cards">
+            <div class="card income">
+                <h2>Total Income</h2>
+                <div class="amount" id="totalIncome">£0.00</div>
+            </div>
+            <div class="card expenses">
+                <h2>Total Expenses (Per Month)</h2>
+                <div class="amount" id="totalExpenses">£0.00</div>
+                <div class="expense-breakdown">
+                    <h3>Rent</h3>
+                    <div class="expense-item">
+                        <span>Al Rayan:</span>
+                        <span id="rentAlRayan">£0.00</span>
+                    </div>
+                    <div class="expense-item">
+                        <span>Uncle Naseem:</span>
+                        <span id="rentUncleNaseem">£0.00</span>
+                    </div>
+                    <div class="expense-item">
+                        <span>Dad:</span>
+                        <span id="rentDad">£0.00</span>
+                    </div>
+                </div>
+            </div>
+            <div class="card debts">
+                <h2>Total Debts</h2>
+                <div class="amount" id="totalDebts">£0.00</div>
+                <div class="debt-breakdown">
+                    <div class="debt-item">
+                        <span>Al Rayan:</span>
+                        <span id="alRayanTotal">£0.00</span>
+                    </div>
+                    <div class="debt-item">
+                        <span>Uncle Naseem:</span>
+                        <span id="uncleNaseemTotal">£0.00</span>
+                    </div>
+                    <div class="debt-item">
+                        <span>Dad:</span>
+                        <span id="dadTotal">£0.00</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // CONFIGURATION
+        // After setting up Google Apps Script, paste your web app URL here
+        // It will look like: https://script.google.com/macros/s/ABCD.../exec
+        const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzeCNvucYsZ2-09mJbzkczsN5rtw5Gr9tZXowa99hsNOGYGQXDkbiDUGpBhpLLS4g2_/exec';
+        
+        // Data storage
+        let data = {
+            income: 4500,
+            expenses: 700,
+            rent: {
+                alRayan: 0,
+                uncleNaseem: 0,
+                dad: 0
+            },
+            debts: {
+                alRayan: 240000,
+                uncleNaseem: 0,
+                dad: 0
+            }
+        };
+
+        // Show status message
+        function showStatus(message, type = 'info') {
+            const statusDiv = document.getElementById('statusMessage');
+            statusDiv.textContent = message;
+            statusDiv.className = `status-message ${type}`;
+            statusDiv.style.display = 'block';
+            
+            if (type === 'success') {
+                setTimeout(() => {
+                    statusDiv.style.display = 'none';
+                }, 3000);
+            }
+        }
+
+        // Load data from Google Sheets via Apps Script
+        async function loadDataFromSheet() {
+            if (APPS_SCRIPT_URL === 'YOUR_APPS_SCRIPT_URL_HERE') {
+                showStatus('Please set up Google Apps Script and add the URL', 'error');
+                updateUI(); // Use default data
+                return;
+            }
+
+            showStatus('Loading data from Google Sheets...', 'info');
+
+            try {
+                const response = await fetch(APPS_SCRIPT_URL);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const jsonData = await response.json();
+                
+                if (jsonData.error) {
+                    throw new Error(jsonData.error);
+                }
+                
+                // Update data from response
+                data.income = jsonData.income || 0;
+                data.expenses = jsonData.expenses || 0;
+                data.rent = jsonData.rent || { alRayan: 0, uncleNaseem: 0, dad: 0 };
+                data.debts = jsonData.debts || { alRayan: 0, uncleNaseem: 0, dad: 0 };
+                
+                // Save to localStorage as backup
+                localStorage.setItem('financeData', JSON.stringify(data));
+                showStatus('✓ Data loaded successfully!', 'success');
+                updateUI();
+            } catch (error) {
+                console.error('Error loading data:', error);
+                
+                let errorMessage = 'Failed to load from Google Sheets. ' + error.message;
+                showStatus(errorMessage, 'error');
+                
+                // Try to load from localStorage as fallback
+                loadDataFromLocalStorage();
+            }
+        }
+
+        // Load data from localStorage (fallback)
+        function loadDataFromLocalStorage() {
+            const saved = localStorage.getItem('financeData');
+            if (saved) {
+                data = JSON.parse(saved);
+            }
+            updateUI();
+        }
+
+        // Calculate totals
+        function calculateTotals() {
+            const totalIncome = data.income;
+            const totalExpenses = data.expenses;
+            const totalDebts = data.debts.alRayan + data.debts.uncleNaseem + data.debts.dad;
+
+            return { 
+                totalIncome, 
+                totalExpenses, 
+                totalDebts, 
+                totalAlRayan: data.debts.alRayan, 
+                totalUncleNaseem: data.debts.uncleNaseem, 
+                totalDad: data.debts.dad
+            };
+        }
+
+        // Format currency
+        function formatCurrency(amount) {
+            return '£' + amount.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        }
+
+        // Update UI
+        function updateUI() {
+            const totals = calculateTotals();
+
+            document.getElementById('totalIncome').textContent = formatCurrency(totals.totalIncome);
+            document.getElementById('totalExpenses').textContent = formatCurrency(totals.totalExpenses);
+            document.getElementById('totalDebts').textContent = formatCurrency(totals.totalDebts);
+            document.getElementById('alRayanTotal').textContent = formatCurrency(totals.totalAlRayan);
+            document.getElementById('uncleNaseemTotal').textContent = formatCurrency(totals.totalUncleNaseem);
+            document.getElementById('dadTotal').textContent = formatCurrency(totals.totalDad);
+            
+            // Update rent breakdown
+            document.getElementById('rentAlRayan').textContent = formatCurrency(data.rent.alRayan);
+            document.getElementById('rentUncleNaseem').textContent = formatCurrency(data.rent.uncleNaseem);
+            document.getElementById('rentDad').textContent = formatCurrency(data.rent.dad);
+        }
+
+        // Initialize on load
+        loadDataFromSheet();
+        
+        // Refresh data every 5 minutes
+        setInterval(loadDataFromSheet, 5 * 60 * 1000);
+    </script>
+</body>
+</html>
